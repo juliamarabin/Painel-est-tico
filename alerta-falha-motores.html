@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alerta de Falha de Motores</title>
+  <style>
+    /* Paleta minimalista solicitada e tons derivados para contraste e legibilidade */
+    :root {
+      --carmesim: #A60321;
+      --creme: #F2E9D8;
+      --bronze: #8C5C32;
+      --areia: #D9A577;
+      --terracota: #D97B66;
+      --oliva: #787A5B;
+
+      --fundo-pagina: #F2E9D8;
+      --fundo-cartao: #FAF6EE;
+      --fundo-sutil: #F4ECE0;
+      --borda: rgba(140, 92, 50, 0.28);
+      --borda-suave: rgba(217, 165, 119, 0.45);
+      --texto-principal: #472C15;
+      --texto-secundario: #787A5B;
+      --texto-suave: #8C5C32;
+      --raio: 10px;
+
+      /* Tipografia solicitada sem dependência de CDN (com alternativas locais offline) */
+      --fonte-titulos: "Ginebra", "Geneva", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --fonte-textos: "Alumni Sans", "Bahnschrift", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 36px 20px 56px;
+      font-family: var(--fonte-textos);
+      background-color: var(--fundo-pagina);
+      color: var(--texto-principal);
+      line-height: 1.55;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    /* Cabeçalho minimalista limpo e arejado */
+    .cabecalho {
+      background-color: transparent;
+      border-bottom: 1px solid var(--areia);
+      padding: 0 0 22px;
+      margin-bottom: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .cabecalho h1 {
+      margin: 0 0 8px;
+      font-family: var(--fonte-titulos);
+      font-size: 1.85rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--texto-principal);
+    }
+
+    .cabecalho p {
+      margin: 0;
+      color: var(--oliva);
+      font-size: 0.94rem;
+      max-width: 680px;
+    }
+
+    .selo-corte {
+      background-color: var(--fundo-cartao);
+      border: 1px solid var(--areia);
+      border-radius: var(--raio);
+      padding: 12px 18px;
+      text-align: right;
+      min-width: 210px;
+    }
+
+    .selo-corte-rotulo {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--oliva);
+      margin-bottom: 2px;
+    }
+
+    .selo-corte-valor {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--carmesim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Grade principal: controles à esquerda e gráfico em S à direita */
+    .grade-principal {
+      display: grid;
+      grid-template-columns: minmax(320px, 410px) 1fr;
+      gap: 24px;
+      align-items: start;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 960px) {
+      .grade-principal {
+        grid-template-columns: 1fr;
+      }
+      .selo-corte {
+        text-align: left;
+      }
+    }
+
+    .coluna-esquerda {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .cartao {
+      background-color: var(--fundo-cartao);
+      border: 1px solid var(--borda);
+      border-radius: var(--raio);
+      padding: 24px 26px;
+    }
+
+    .titulo-secao {
+      margin: 0 0 6px;
+      font-family: var(--fonte-titulos);
+      font-size: 1.08rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--texto-principal);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .etiqueta-parte {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(120, 122, 91, 0.14);
+      color: var(--oliva);
+      font-family: var(--fonte-textos);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .subtitulo-secao {
+      margin: 0 0 18px;
+      font-size: 0.86rem;
+      color: var(--oliva);
+    }
+
+    /* Estilos da Parte 1: Modelo de Regressão Logística */
+    .caixa-equacao {
+      background-color: var(--fundo-sutil);
+      border: 1px solid var(--borda-suave);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      color: var(--texto-principal);
+    }
+
+    .caixa-equacao div + div {
+      margin-top: 4px;
+    }
+
+    .grade-coeficientes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-coeficiente {
+      background-color: var(--fundo-sutil);
+      border: 1px solid var(--borda-suave);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .coef-nome {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--oliva);
+      margin-bottom: 4px;
+    }
+
+    .coef-valor {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--bronze);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .detalhes-ajuste {
+      font-size: 0.8rem;
+      color: var(--oliva);
+      margin: 0;
+    }
+
+    /* Estilos da Parte 2: Simulador de Temperatura */
+    .linha-entrada-temp {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .rotulo-entrada {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--texto-principal);
+    }
+
+    .grupo-numero {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .campo-numero {
+      width: 98px;
+      padding: 7px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: right;
+      border: 1px solid var(--areia);
+      border-radius: 8px;
+      color: var(--texto-principal);
+      background-color: var(--creme);
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .campo-numero:focus {
+      outline: none;
+      border-color: var(--oliva);
+      box-shadow: 0 0 0 3px rgba(120, 122, 91, 0.18);
+    }
+
+    .unidade-temp {
+      font-weight: 600;
+      color: var(--bronze);
+      font-size: 0.9rem;
+    }
+
+    /* Slider minimalista */
+    .controle-slider {
+      width: 100%;
+      height: 5px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--areia);
+      border-radius: 999px;
+      accent-color: var(--bronze);
+      cursor: pointer;
+      margin: 8px 0 6px;
+    }
+
+    .controle-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--bronze);
+      border: 2.5px solid var(--fundo-cartao);
+      box-shadow: 0 0 0 1px var(--bronze);
+      cursor: pointer;
+    }
+
+    .controle-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--bronze);
+      border: 2.5px solid var(--fundo-cartao);
+      box-shadow: 0 0 0 1px var(--bronze);
+      cursor: pointer;
+    }
+
+    .marcadores-faixa {
+      display: flex;
+      justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.74rem;
+      color: var(--oliva);
+      margin-bottom: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .aviso-faixa {
+      display: none;
+      background-color: rgba(217, 123, 102, 0.14);
+      border: 1px solid var(--terracota);
+      color: var(--carmesim);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.81rem;
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+
+    .aviso-faixa.visivel {
+      display: block;
+    }
+
+    .grade-resultados {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .card-resultado {
+      background-color: var(--fundo-sutil);
+      border: 1px solid var(--borda-suave);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .resultado-rotulo {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--oliva);
+      margin-bottom: 4px;
+    }
+
+    .resultado-valor {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.28rem;
+      font-weight: 700;
+      color: var(--texto-principal);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Painel de status de decisão com corte em 50% */
+    .painel-status {
+      border-radius: 8px;
+      padding: 14px 16px;
+      border: 1px solid transparent;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .painel-status.normal {
+      background-color: rgba(120, 122, 91, 0.14);
+      border-color: var(--oliva);
+      color: #4A4C36;
+    }
+
+    .painel-status.alerta {
+      background-color: rgba(166, 3, 33, 0.08);
+      border-color: var(--carmesim);
+      color: var(--carmesim);
+    }
+
+    .status-titulo-pequeno {
+      display: block;
+      font-size: 0.71rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.85;
+      margin-bottom: 3px;
+    }
+
+    .status-texto {
+      display: block;
+      font-family: var(--fonte-titulos);
+      font-size: 1.24rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .status-orientacao {
+      margin: 6px 0 0;
+      font-size: 0.83rem;
+      color: var(--texto-principal);
+      opacity: 0.88;
+    }
+
+    /* Atalhos rápidos de teste de temperatura */
+    .atalhos-temp {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 14px;
+      align-items: center;
+    }
+
+    .atalhos-rotulo {
+      font-size: 0.78rem;
+      color: var(--oliva);
+      margin-right: 4px;
+    }
+
+    .botao-atalho {
+      background-color: transparent;
+      border: 1px solid var(--areia);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--bronze);
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .botao-atalho:hover {
+      background-color: rgba(120, 122, 91, 0.14);
+      border-color: var(--oliva);
+      color: var(--texto-principal);
+    }
+
+    /* Estilos da Parte 3: Gráfico SVG da Curva Sigmoide */
+    .area-grafico {
+      position: relative;
+      width: 100%;
+    }
+
+    .svg-grafico {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+      font-family: var(--fonte-textos);
+    }
+
+    .legenda-grafico {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 22px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--borda-suave);
+      font-size: 0.82rem;
+      color: var(--texto-principal);
+    }
+
+    .item-legenda {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .amostra-linha-curva {
+      width: 20px;
+      height: 2.5px;
+      background-color: var(--bronze);
+      border-radius: 2px;
+    }
+
+    .amostra-linha-corte {
+      width: 20px;
+      height: 0;
+      border-top: 2px dashed var(--terracota);
+    }
+
+    .amostra-ponto-normal {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--oliva);
+      border: 2px solid var(--fundo-cartao);
+      box-shadow: 0 0 0 1px var(--oliva);
+    }
+
+    .amostra-ponto-falha {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--carmesim);
+      border: 2px solid var(--fundo-cartao);
+      box-shadow: 0 0 0 1px var(--carmesim);
+    }
+
+    .amostra-ponto-operador {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background-color: var(--terracota);
+      border: 2px solid var(--texto-principal);
+    }
+
+    /* Dica flutuante ao passar o cursor nos 12 motores do gráfico */
+    .dica-grafico {
+      position: absolute;
+      pointer-events: none;
+      background-color: var(--texto-principal);
+      color: var(--creme);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translate(-50%, -120%);
+      transition: opacity 0.12s ease;
+      z-index: 10;
+    }
+
+    .dica-grafico.ativa {
+      opacity: 1;
+    }
+
+    /* Tabela de consulta dos 12 motores coletados */
+    .tabela-envoltorio {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--borda-suave);
+      font-variant-numeric: tabular-nums;
+    }
+
+    th {
+      color: var(--oliva);
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--areia);
+    }
+
+    tbody tr {
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    tbody tr:hover {
+      background-color: rgba(217, 165, 119, 0.22);
+    }
+
+    .distintivo-falha {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .distintivo-falha.nao {
+      background-color: rgba(120, 122, 91, 0.15);
+      color: #4A4C36;
+    }
+
+    .distintivo-falha.sim {
+      background-color: rgba(166, 3, 33, 0.1);
+      color: var(--carmesim);
+    }
+
+    .rodape {
+      margin-top: 26px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--oliva);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Cabeçalho de contexto industrial -->
+    <header class="cabecalho">
+      <div>
+        <h1>Alerta de Falha de Motores</h1>
+        <p>
+          Apoio à decisão operacional por Regressão Logística com base no histórico de 12 motores da fábrica.
+          Avalie o risco de falha térmica para decidir entre manter o motor ligado ou realizar parada preventiva.
+        </p>
+      </div>
+      <div class="selo-corte">
+        <span class="selo-corte-rotulo">Temperatura crítica (50%)</span>
+        <span class="selo-corte-valor" id="temperatura-critica">-- °C</span>
+      </div>
+    </header>
+
+    <main class="grade-principal">
+      <div class="coluna-esquerda">
+        <!-- Parte 2: Simulador de Temperatura -->
+        <section class="cartao" aria-labelledby="titulo-simulador">
+          <h2 class="titulo-secao" id="titulo-simulador">
+            <span class="etiqueta-parte">Simulador</span>
+            Simulador de Temperatura
+          </h2>
+          <p class="subtitulo-secao">
+            Informe ou ajuste a temperatura de operação do motor entre 40 °C e 120 °C.
+          </p>
+
+          <div class="linha-entrada-temp">
+            <label class="rotulo-entrada" for="entrada-temperatura">Temperatura atual (x):</label>
+            <div class="grupo-numero">
+              <input
+                type="number"
+                id="entrada-temperatura"
+                class="campo-numero"
+                min="40"
+                max="120"
+                step="0.5"
+                value="75"
+                aria-label="Temperatura de operação em graus Celsius"
+              />
+              <span class="unidade-temp">°C</span>
+            </div>
+          </div>
+
+          <input
+            type="range"
+            id="slider-temperatura"
+            class="controle-slider"
+            min="40"
+            max="120"
+            step="0.5"
+            value="75"
+            aria-label="Controle deslizante de temperatura entre 40 e 120 graus Celsius"
+          />
+          <div class="marcadores-faixa">
+            <span>40 °C</span>
+            <span>60 °C</span>
+            <span>80 °C</span>
+            <span>100 °C</span>
+            <span>120 °C</span>
+          </div>
+
+          <div class="aviso-faixa" id="aviso-faixa" role="status" aria-live="polite"></div>
+
+          <div class="grade-resultados">
+            <div class="card-resultado">
+              <span class="resultado-rotulo">Valor calculado de z</span>
+              <span class="resultado-valor" id="valor-z">--</span>
+            </div>
+            <div class="card-resultado">
+              <span class="resultado-rotulo">Probabilidade de falha (P)</span>
+              <span class="resultado-valor" id="valor-probabilidade">--%</span>
+            </div>
+          </div>
+
+          <div class="painel-status normal" id="painel-status" aria-live="polite">
+            <span class="status-titulo-pequeno">Decisão recomendada (corte em 50%)</span>
+            <span class="status-texto" id="texto-status">Operação Normal</span>
+            <p class="status-orientacao" id="orientacao-operador"></p>
+          </div>
+
+          <div class="atalhos-temp">
+            <span class="atalhos-rotulo">Testar cenários:</span>
+            <button type="button" class="botao-atalho" data-temp="55">55 °C</button>
+            <button type="button" class="botao-atalho" data-temp="75">75 °C</button>
+            <button type="button" class="botao-atalho" data-temp="80">80 °C</button>
+            <button type="button" class="botao-atalho" data-temp="95">95 °C</button>
+          </div>
+        </section>
+
+        <!-- Parte 1: Modelo de Regressão Logística -->
+        <section class="cartao" aria-labelledby="titulo-modelo">
+          <h2 class="titulo-secao" id="titulo-modelo">
+            <span class="etiqueta-parte">Modelo</span>
+            Regressão Logística (MLE)
+          </h2>
+          <p class="subtitulo-secao">
+            Parâmetros ajustados por máxima verossimilhança via gradiente descendente a partir dos 12 registros reais.
+          </p>
+
+          <div class="caixa-equacao">
+            <div>z = a · x + b</div>
+            <div>P = 1 / (1 + e<sup>−z</sup>)</div>
+          </div>
+
+          <div class="grade-coeficientes">
+            <div class="card-coeficiente">
+              <span class="coef-nome">Coeficiente angular (a)</span>
+              <span class="coef-valor" id="coef-a">--</span>
+            </div>
+            <div class="card-coeficiente">
+              <span class="coef-nome">Intercepto (b)</span>
+              <span class="coef-valor" id="coef-b">--</span>
+            </div>
+          </div>
+
+          <p class="detalhes-ajuste" id="resumo-convergencia">
+            Calculando parâmetros do modelo...
+          </p>
+        </section>
+      </div>
+
+      <!-- Parte 3: Gráfico da Curva em "S" (Sigmoide) -->
+      <section class="cartao" aria-labelledby="titulo-grafico">
+        <h2 class="titulo-secao" id="titulo-grafico">
+          <span class="etiqueta-parte">Gráfico</span>
+          Curva em "S" (Sigmoide) e Dados Reais
+        </h2>
+        <p class="subtitulo-secao">
+          Probabilidade estimada de falha entre 40 °C e 120 °C, com os 12 motores históricos e a posição atual do simulador.
+        </p>
+
+        <div class="area-grafico" id="area-grafico">
+          <svg
+            id="svg-sigmoide"
+            class="svg-grafico"
+            viewBox="0 0 760 440"
+            role="img"
+            aria-label="Gráfico da curva sigmoide de probabilidade de falha em função da temperatura"
+          ></svg>
+          <div id="dica-grafico" class="dica-grafico" role="tooltip"></div>
+        </div>
+
+        <div class="legenda-grafico" aria-label="Legenda do gráfico">
+          <span class="item-legenda">
+            <span class="amostra-linha-curva"></span>
+            Curva Sigmoide P(x)
+          </span>
+          <span class="item-legenda">
+            <span class="amostra-linha-corte"></span>
+            Limite de decisão (50%)
+          </span>
+          <span class="item-legenda">
+            <span class="amostra-ponto-normal"></span>
+            Não falhou (0)
+          </span>
+          <span class="item-legenda">
+            <span class="amostra-ponto-falha"></span>
+            Falhou (1)
+          </span>
+          <span class="item-legenda">
+            <span class="amostra-ponto-operador"></span>
+            Temperatura escolhida
+          </span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Tabela de dados reais utilizados no treinamento do modelo -->
+    <section class="cartao" aria-labelledby="titulo-dados">
+      <h2 class="titulo-secao" id="titulo-dados">
+        Base Histórica da Fábrica (12 Motores)
+      </h2>
+      <p class="subtitulo-secao">
+        Registros exatos utilizados no ajuste do modelo. Clique em qualquer linha para simular a temperatura correspondente.
+      </p>
+
+      <div class="tabela-envoltorio">
+        <table>
+          <thead>
+            <tr>
+              <th>Motor</th>
+              <th>Temperatura (°C)</th>
+              <th>Registro Real</th>
+              <th>Valor de z</th>
+              <th>Probabilidade Estimada</th>
+            </tr>
+          </thead>
+          <tbody id="corpo-tabela-motores"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="rodape">
+      Ferramenta estática e offline de apoio à manutenção preditiva — Regressão Logística em JavaScript puro.
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================================
+         1. BASE DE DADOS REAL (12 MOTORES COLETADOS PELA FÁBRICA)
+         ========================================================================= */
+      const dadosMotores = [
+        { id: "M01", temperatura: 45, falha: 0 },
+        { id: "M02", temperatura: 52, falha: 0 },
+        { id: "M03", temperatura: 60, falha: 0 },
+        { id: "M04", temperatura: 68, falha: 0 },
+        { id: "M05", temperatura: 74, falha: 0 },
+        { id: "M06", temperatura: 78, falha: 1 },
+        { id: "M07", temperatura: 82, falha: 0 },
+        { id: "M08", temperatura: 85, falha: 1 },
+        { id: "M09", temperatura: 92, falha: 1 },
+        { id: "M10", temperatura: 98, falha: 1 },
+        { id: "M11", temperatura: 105, falha: 1 },
+        { id: "M12", temperatura: 112, falha: 1 }
+      ];
+
+      const TEMP_MIN = 40;
+      const TEMP_MAX = 120;
+
+      /* =========================================================================
+         2. AJUSTE POR MÁXIMA VEROSSIMILHANÇA (GRADIENTE DESCENDENTE)
+         ========================================================================= */
+      function sigmoide(z) {
+        /* Proteção numérica para evitar estouro em exponenciais extremas */
+        if (z >= 0) {
+          const expNeg = Math.exp(-z);
+          return 1 / (1 + expNeg);
+        }
+        const expPos = Math.exp(z);
+        return expPos / (1 + expPos);
+      }
+
+      /**
+       * Ajusta o modelo logístico z = a * x + b maximizando a verossimilhança
+       * (equivalente a minimizar a entropia cruzada binária).
+       * Para garantir convergência rápida e estável iniciando em zero,
+       * padronizamos x durante o gradiente descendente e depois convertemos
+       * os parâmetros de volta para a escala original em °C.
+       */
+      function ajustarRegressaoLogistica(registros) {
+        const n = registros.length;
+
+        /* Calcula média e desvio padrão da temperatura para padronização */
+        let somaX = 0;
+        for (let i = 0; i < n; i++) {
+          somaX += registros[i].temperatura;
+        }
+        const mediaX = somaX / n;
+
+        let somaQuad = 0;
+        for (let i = 0; i < n; i++) {
+          const dif = registros[i].temperatura - mediaX;
+          somaQuad += dif * dif;
+        }
+        const desvioX = Math.sqrt(somaQuad / n);
+
+        /* Parâmetros iniciais em zero na escala padronizada: z = w * x_pad + c */
+        let w = 0;
+        let c = 0;
+        const taxaAprendizado = 0.5;
+        const totalIteracoes = 12000;
+
+        for (let iter = 0; iter < totalIteracoes; iter++) {
+          let gradW = 0;
+          let gradC = 0;
+
+          for (let i = 0; i < n; i++) {
+            const xPad = (registros[i].temperatura - mediaX) / desvioX;
+            const y = registros[i].falha;
+            const p = sigmoide(w * xPad + c);
+            const erro = p - y;
+
+            gradW += erro * xPad;
+            gradC += erro;
+          }
+
+          w -= (taxaAprendizado * gradW) / n;
+          c -= (taxaAprendizado * gradC) / n;
+        }
+
+        /* Conversão exata dos parâmetros padronizados para a reta original z = a * x + b */
+        const a = w / desvioX;
+        const b = c - (w * mediaX) / desvioX;
+
+        /* Cálculo da log-verossimilhança final apenas para exibição informativa */
+        let logVerossimilhanca = 0;
+        for (let i = 0; i < n; i++) {
+          const p = sigmoide(a * registros[i].temperatura + b);
+          const pSeguro = Math.min(Math.max(p, 1e-12), 1 - 1e-12);
+          logVerossimilhanca +=
+            registros[i].falha * Math.log(pSeguro) +
+            (1 - registros[i].falha) * Math.log(1 - pSeguro);
+        }
+
+        return {
+          a: a,
+          b: b,
+          iteracoes: totalIteracoes,
+          logVerossimilhanca: logVerossimilhanca
+        };
+      }
+
+      /* Executa o ajuste imediatamente ao carregar a página */
+      const modelo = ajustarRegressaoLogistica(dadosMotores);
+
+      /* Formatação numérica no padrão brasileiro (vírgula decimal) */
+      function formatarNumero(valor, casas) {
+        return valor.toFixed(casas).replace(".", ",");
+      }
+
+      /* =========================================================================
+         3. REFERÊNCIAS AOS ELEMENTOS DA INTERFACE
+         ========================================================================= */
+      const elCoefA = document.getElementById("coef-a");
+      const elCoefB = document.getElementById("coef-b");
+      const elResumoConvergencia = document.getElementById("resumo-convergencia");
+      const elTempCritica = document.getElementById("temperatura-critica");
+
+      const elEntradaTemp = document.getElementById("entrada-temperatura");
+      const elSliderTemp = document.getElementById("slider-temperatura");
+      const elAvisoFaixa = document.getElementById("aviso-faixa");
+      const elValorZ = document.getElementById("valor-z");
+      const elValorProb = document.getElementById("valor-probabilidade");
+      const elPainelStatus = document.getElementById("painel-status");
+      const elTextoStatus = document.getElementById("texto-status");
+      const elOrientacao = document.getElementById("orientacao-operador");
+
+      const elSvg = document.getElementById("svg-sigmoide");
+      const elAreaGrafico = document.getElementById("area-grafico");
+      const elDicaGrafico = document.getElementById("dica-grafico");
+      const elCorpoTabela = document.getElementById("corpo-tabela-motores");
+
+      /* Exibe os coeficientes do modelo ajustado com 4 casas decimais */
+      elCoefA.textContent = formatarNumero(modelo.a, 4);
+      elCoefB.textContent = formatarNumero(modelo.b, 4);
+
+      const tempCorte50 = -modelo.b / modelo.a;
+      elTempCritica.textContent = formatarNumero(tempCorte50, 1) + " °C";
+      elResumoConvergencia.textContent =
+        "Convergência atingida em " +
+        modelo.iteracoes.toLocaleString("pt-BR") +
+        " iterações (log-verossimilhança = " +
+        formatarNumero(modelo.logVerossimilhanca, 4) +
+        "). Ponto de 50% em " +
+        formatarNumero(tempCorte50, 2) +
+        " °C.";
+
+      /* =========================================================================
+         4. CONSTRUÇÃO DO GRÁFICO EM "S" (SVG NATIVO)
+         ========================================================================= */
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const LARGURA = 760;
+      const ALTURA = 440;
+      const MARGEM = { topo: 28, direita: 30, baixo: 58, esquerda: 68 };
+      const LARGURA_AREA = LARGURA - MARGEM.esquerda - MARGEM.direita;
+      const ALTURA_AREA = ALTURA - MARGEM.topo - MARGEM.baixo;
+
+      /* Conversão de temperatura (°C) e probabilidade (0..1) para coordenadas SVG */
+      function escalaX(temp) {
+        return MARGEM.esquerda + ((temp - TEMP_MIN) / (TEMP_MAX - TEMP_MIN)) * LARGURA_AREA;
+      }
+
+      function escalaY(prob) {
+        return MARGEM.topo + (1 - prob) * ALTURA_AREA;
+      }
+
+      function criarElSvg(tag, atributos) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const chave in atributos) {
+          if (Object.prototype.hasOwnProperty.call(atributos, chave)) {
+            el.setAttribute(chave, String(atributos[chave]));
+          }
+        }
+        return el;
+      }
+
+      /* Elementos dinâmicos do marcador do operador no gráfico */
+      let elGuiaVertical = null;
+      let elGuiaHorizontal = null;
+      let elHaloOperador = null;
+      let elPontoOperador = null;
+      let elFundoEtiquetaOp = null;
+      let elTextoEtiquetaOp = null;
+
+      function construirGraficoBase() {
+        elSvg.innerHTML = "";
+
+        /* Fundo da área de plotagem limpo e minimalista */
+        elSvg.appendChild(
+          criarElSvg("rect", {
+            x: MARGEM.esquerda,
+            y: MARGEM.topo,
+            width: LARGURA_AREA,
+            height: ALTURA_AREA,
+            fill: "#F2E9D8",
+            stroke: "rgba(140, 92, 50, 0.3)",
+            "stroke-width": 1
+          })
+        );
+
+        /* Faixas sutis indicando região abaixo (oliva) e acima (carmesim) de 50% */
+        const y50 = escalaY(0.5);
+        elSvg.appendChild(
+          criarElSvg("rect", {
+            x: MARGEM.esquerda,
+            y: MARGEM.topo,
+            width: LARGURA_AREA,
+            height: y50 - MARGEM.topo,
+            fill: "rgba(166, 3, 33, 0.05)"
+          })
+        );
+        elSvg.appendChild(
+          criarElSvg("rect", {
+            x: MARGEM.esquerda,
+            y: y50,
+            width: LARGURA_AREA,
+            height: MARGEM.topo + ALTURA_AREA - y50,
+            fill: "rgba(120, 122, 91, 0.08)"
+          })
+        );
+
+        /* Grade e marcações horizontais (Probabilidade de 0% a 100%) */
+        const marcasY = [0, 0.25, 0.5, 0.75, 1];
+        for (let i = 0; i < marcasY.length; i++) {
+          const p = marcasY[i];
+          const py = escalaY(p);
+          const ehCorte50 = p === 0.5;
+
+          elSvg.appendChild(
+            criarElSvg("line", {
+              x1: MARGEM.esquerda,
+              y1: py,
+              x2: MARGEM.esquerda + LARGURA_AREA,
+              y2: py,
+              stroke: ehCorte50 ? "#D97B66" : "rgba(217, 165, 119, 0.45)",
+              "stroke-width": ehCorte50 ? 1.8 : 1,
+              "stroke-dasharray": ehCorte50 ? "5 4" : "none"
+            })
+          );
+
+          const textoY = criarElSvg("text", {
+            x: MARGEM.esquerda - 10,
+            y: py + 4,
+            "text-anchor": "end",
+            fill: ehCorte50 ? "#A60321" : "#787A5B",
+            "font-size": "12",
+            "font-weight": ehCorte50 ? "700" : "500"
+          });
+          textoY.textContent = Math.round(p * 100) + "%";
+          elSvg.appendChild(textoY);
+        }
+
+        /* Grade e marcações verticais (Temperatura de 40 °C a 120 °C) */
+        for (let t = 40; t <= 120; t += 10) {
+          const px = escalaX(t);
+          elSvg.appendChild(
+            criarElSvg("line", {
+              x1: px,
+              y1: MARGEM.topo,
+              x2: px,
+              y2: MARGEM.topo + ALTURA_AREA,
+              stroke: "rgba(217, 165, 119, 0.4)",
+              "stroke-width": 1
+            })
+          );
+
+          const textoX = criarElSvg("text", {
+            x: px,
+            y: MARGEM.topo + ALTURA_AREA + 20,
+            "text-anchor": "middle",
+            fill: "#787A5B",
+            "font-size": "12",
+            "font-weight": "500"
+          });
+          textoX.textContent = t + " °C";
+          elSvg.appendChild(textoX);
+        }
+
+        /* Eixos principais X e Y discretos */
+        elSvg.appendChild(
+          criarElSvg("line", {
+            x1: MARGEM.esquerda,
+            y1: MARGEM.topo,
+            x2: MARGEM.esquerda,
+            y2: MARGEM.topo + ALTURA_AREA,
+            stroke: "#8C5C32",
+            "stroke-width": 1.25
+          })
+        );
+        elSvg.appendChild(
+          criarElSvg("line", {
+            x1: MARGEM.esquerda,
+            y1: MARGEM.topo + ALTURA_AREA,
+            x2: MARGEM.esquerda + LARGURA_AREA,
+            y2: MARGEM.topo + ALTURA_AREA,
+            stroke: "#8C5C32",
+            "stroke-width": 1.25
+          })
+        );
+
+        /* Rótulos dos eixos */
+        const rotuloEixoX = criarElSvg("text", {
+          x: MARGEM.esquerda + LARGURA_AREA / 2,
+          y: ALTURA - 10,
+          "text-anchor": "middle",
+          fill: "#472C15",
+          "font-size": "12.5",
+          "font-weight": "600"
+        });
+        rotuloEixoX.textContent = "Temperatura de Operação (°C)";
+        elSvg.appendChild(rotuloEixoX);
+
+        const rotuloEixoY = criarElSvg("text", {
+          x: -(MARGEM.topo + ALTURA_AREA / 2),
+          y: 18,
+          transform: "rotate(-90)",
+          "text-anchor": "middle",
+          fill: "#472C15",
+          "font-size": "12.5",
+          "font-weight": "600"
+        });
+        rotuloEixoY.textContent = "Probabilidade de Falha (%)";
+        elSvg.appendChild(rotuloEixoY);
+
+        /* Rótulo textual da linha de corte de 50% */
+        const rotuloCorte = criarElSvg("text", {
+          x: MARGEM.esquerda + 8,
+          y: y50 - 7,
+          fill: "#A60321",
+          "font-size": "11",
+          "font-weight": "600"
+        });
+        rotuloCorte.textContent = "Corte de decisão: 50% (" + formatarNumero(tempCorte50, 1) + " °C)";
+        elSvg.appendChild(rotuloCorte);
+
+        /* Traçado suave da curva Sigmoide de 40 °C a 120 °C */
+        let caminhoD = "";
+        for (let t = TEMP_MIN; t <= TEMP_MAX; t += 0.5) {
+          const z = modelo.a * t + modelo.b;
+          const p = sigmoide(z);
+          const x = escalaX(t);
+          const y = escalaY(p);
+          caminhoD += (t === TEMP_MIN ? "M " : " L ") + x.toFixed(2) + " " + y.toFixed(2);
+        }
+
+        elSvg.appendChild(
+          criarElSvg("path", {
+            d: caminhoD,
+            fill: "none",
+            stroke: "#8C5C32",
+            "stroke-width": 2.75,
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round"
+          })
+        );
+
+        /* Guias dinâmicas do ponto do operador (renderizadas abaixo dos pontos) */
+        elGuiaVertical = criarElSvg("line", {
+          x1: 0,
+          y1: MARGEM.topo,
+          x2: 0,
+          y2: MARGEM.topo + ALTURA_AREA,
+          stroke: "#787A5B",
+          "stroke-width": 1.25,
+          "stroke-dasharray": "3 3"
+        });
+        elGuiaHorizontal = criarElSvg("line", {
+          x1: MARGEM.esquerda,
+          y1: 0,
+          x2: MARGEM.esquerda + LARGURA_AREA,
+          y2: 0,
+          stroke: "#787A5B",
+          "stroke-width": 1.25,
+          "stroke-dasharray": "3 3"
+        });
+        elSvg.appendChild(elGuiaVertical);
+        elSvg.appendChild(elGuiaHorizontal);
+
+        /* Plotagem obrigatória dos 12 pontos reais da fábrica */
+        for (let i = 0; i < dadosMotores.length; i++) {
+          const motor = dadosMotores[i];
+          const cx = escalaX(motor.temperatura);
+          const cy = escalaY(motor.falha);
+          const corPreenchimento = motor.falha === 1 ? "#A60321" : "#787A5B";
+          const corBorda = "#FAF6EE";
+          const corTexto = motor.falha === 1 ? "#A60321" : "#5A5C44";
+
+          const grupoPonto = criarElSvg("g", {
+            style: "cursor: pointer;"
+          });
+
+          const circulo = criarElSvg("circle", {
+            cx: cx,
+            cy: cy,
+            r: 5.5,
+            fill: corPreenchimento,
+            stroke: corBorda,
+            "stroke-width": 2,
+            "data-motor": motor.id
+          });
+
+          /* Posicionamento dos rótulos M01..M12 para evitar sobreposição */
+          const deslocY = motor.falha === 1 ? -11 : 17;
+          const textoMotor = criarElSvg("text", {
+            x: cx,
+            y: cy + deslocY,
+            "text-anchor": "middle",
+            fill: corTexto,
+            "font-size": "10.5",
+            "font-weight": "600"
+          });
+          textoMotor.textContent = motor.id;
+
+          grupoPonto.appendChild(circulo);
+          grupoPonto.appendChild(textoMotor);
+
+          /* Eventos para exibir dica interativa e carregar temperatura ao clicar */
+          grupoPonto.addEventListener("mouseenter", function () {
+            mostrarDicaMotor(motor, cx, cy);
+          });
+          grupoPonto.addEventListener("mouseleave", ocultarDicaMotor);
+          grupoPonto.addEventListener("click", function () {
+            definirTemperatura(motor.temperatura, true);
+          });
+
+          elSvg.appendChild(grupoPonto);
+        }
+
+        /* Destaque visual da posição escolhida pelo operador sobre a curva */
+        elHaloOperador = criarElSvg("circle", {
+          cx: 0,
+          cy: 0,
+          r: 12,
+          fill: "rgba(217, 123, 102, 0.25)"
+        });
+        elPontoOperador = criarElSvg("circle", {
+          cx: 0,
+          cy: 0,
+          r: 6.5,
+          fill: "#D97B66",
+          stroke: "#FAF6EE",
+          "stroke-width": 2
+        });
+
+        elFundoEtiquetaOp = criarElSvg("rect", {
+          x: 0,
+          y: 0,
+          width: 122,
+          height: 25,
+          rx: 6,
+          fill: "#472C15"
+        });
+        elTextoEtiquetaOp = criarElSvg("text", {
+          x: 0,
+          y: 0,
+          "text-anchor": "middle",
+          fill: "#F2E9D8",
+          "font-size": "11",
+          "font-weight": "600"
+        });
+
+        elSvg.appendChild(elHaloOperador);
+        elSvg.appendChild(elPontoOperador);
+        elSvg.appendChild(elFundoEtiquetaOp);
+        elSvg.appendChild(elTextoEtiquetaOp);
+      }
+
+      function mostrarDicaMotor(motor, svgX, svgY) {
+        const retSvg = elSvg.getBoundingClientRect();
+        const retArea = elAreaGrafico.getBoundingClientRect();
+        const proporcaoX = retSvg.width / LARGURA;
+        const proporcaoY = retSvg.height / ALTURA;
+
+        const esquerda = retSvg.left - retArea.left + svgX * proporcaoX;
+        const topo = retSvg.top - retArea.top + svgY * proporcaoY;
+
+        elDicaGrafico.textContent =
+          motor.id +
+          ": " +
+          motor.temperatura +
+          " °C — " +
+          (motor.falha === 1 ? "Falhou (1)" : "Não falhou (0)");
+        elDicaGrafico.style.left = esquerda + "px";
+        elDicaGrafico.style.top = topo + "px";
+        elDicaGrafico.classList.add("ativa");
+      }
+
+      function ocultarDicaMotor() {
+        elDicaGrafico.classList.remove("ativa");
+      }
+
+      function atualizarMarcadorOperador(temperatura, prob) {
+        const px = escalaX(temperatura);
+        const py = escalaY(prob);
+        const corPonto = prob >= 0.5 ? "#A60321" : "#787A5B";
+        const corHalo = prob >= 0.5 ? "rgba(166, 3, 33, 0.2)" : "rgba(120, 122, 91, 0.24)";
+        const corFundoEtiqueta = prob >= 0.5 ? "#A60321" : "#472C15";
+
+        elGuiaVertical.setAttribute("x1", px);
+        elGuiaVertical.setAttribute("x2", px);
+        elGuiaVertical.setAttribute("y1", py);
+
+        elGuiaHorizontal.setAttribute("y1", py);
+        elGuiaHorizontal.setAttribute("y2", py);
+        elGuiaHorizontal.setAttribute("x2", px);
+
+        elHaloOperador.setAttribute("cx", px);
+        elHaloOperador.setAttribute("cy", py);
+        elHaloOperador.setAttribute("fill", corHalo);
+
+        elPontoOperador.setAttribute("cx", px);
+        elPontoOperador.setAttribute("cy", py);
+        elPontoOperador.setAttribute("fill", corPonto);
+
+        /* Posiciona a etiqueta de leitura evitando cortes nas bordas do gráfico */
+        const larguraEtiqueta = 122;
+        const alturaEtiqueta = 26;
+        let etiquetaX = px + 14;
+        if (etiquetaX + larguraEtiqueta > MARGEM.esquerda + LARGURA_AREA - 4) {
+          etiquetaX = px - larguraEtiqueta - 14;
+        }
+        let etiquetaY = py - 32;
+        if (etiquetaY < MARGEM.topo + 4) {
+          etiquetaY = py + 12;
+        }
+
+        elFundoEtiquetaOp.setAttribute("x", etiquetaX);
+        elFundoEtiquetaOp.setAttribute("y", etiquetaY);
+        elFundoEtiquetaOp.setAttribute("fill", corFundoEtiqueta);
+        elTextoEtiquetaOp.setAttribute("x", etiquetaX + larguraEtiqueta / 2);
+        elTextoEtiquetaOp.setAttribute("y", etiquetaY + 17);
+        elTextoEtiquetaOp.textContent =
+          formatarNumero(temperatura, 1) + " °C • " + formatarNumero(prob * 100, 1) + "%";
+      }
+
+      /* =========================================================================
+         5. TABELA DE REFERÊNCIA DOS 12 MOTORES
+         ========================================================================= */
+      function preencherTabelaMotores() {
+        elCorpoTabela.innerHTML = "";
+        for (let i = 0; i < dadosMotores.length; i++) {
+          const motor = dadosMotores[i];
+          const z = modelo.a * motor.temperatura + modelo.b;
+          const prob = sigmoide(z);
+
+          const tr = document.createElement("tr");
+          tr.title = "Clique para simular " + motor.temperatura + " °C";
+          tr.innerHTML =
+            "<td><strong>" +
+            motor.id +
+            "</strong></td>" +
+            "<td>" +
+            motor.temperatura +
+            " °C</td>" +
+            "<td><span class='distintivo-falha " +
+            (motor.falha === 1 ? "sim" : "nao") +
+            "'>" +
+            (motor.falha === 1 ? "1 — Falhou" : "0 — Não falhou") +
+            "</span></td>" +
+            "<td>" +
+            formatarNumero(z, 4) +
+            "</td>" +
+            "<td>" +
+            formatarNumero(prob * 100, 1) +
+            "%</td>";
+
+          tr.addEventListener("click", function () {
+            definirTemperatura(motor.temperatura, true);
+          });
+
+          elCorpoTabela.appendChild(tr);
+        }
+      }
+
+      /* =========================================================================
+         6. LÓGICA DO SIMULADOR E TRATAMENTO DE FAIXA (40 °C A 120 °C)
+         ========================================================================= */
+      let ultimaTemperaturaValida = 75;
+
+      function limitarFaixa(valor) {
+        return Math.min(TEMP_MAX, Math.max(TEMP_MIN, valor));
+      }
+
+      function atualizarSimulador(temperatura) {
+        const tempLimitada = limitarFaixa(temperatura);
+        ultimaTemperaturaValida = tempLimitada;
+
+        const z = modelo.a * tempLimitada + modelo.b;
+        const prob = sigmoide(z);
+        const probPercentual = prob * 100;
+
+        elSliderTemp.value = tempLimitada;
+        elValorZ.textContent = formatarNumero(z, 4);
+        elValorProb.textContent = formatarNumero(probPercentual, 1) + "%";
+
+        /* Regra de decisão obrigatória com corte exatamente em 50% */
+        if (probPercentual < 50) {
+          elPainelStatus.classList.remove("alerta");
+          elPainelStatus.classList.add("normal");
+          elTextoStatus.textContent = "Operação Normal";
+          elOrientacao.textContent =
+            "Risco estimado abaixo de 50%. O motor pode permanecer em funcionamento sob monitoramento padrão.";
+        } else {
+          elPainelStatus.classList.remove("normal");
+          elPainelStatus.classList.add("alerta");
+          elTextoStatus.textContent = "Alerta: Risco de Falha";
+          elOrientacao.textContent =
+            "Risco estimado igual ou superior a 50%. Recomenda-se programar ou executar a parada preventiva do motor.";
+        }
+
+        atualizarMarcadorOperador(tempLimitada, prob);
+      }
+
+      function mostrarAvisoFaixa(mensagem) {
+        if (mensagem) {
+          elAvisoFaixa.textContent = mensagem;
+          elAvisoFaixa.classList.add("visivel");
+        } else {
+          elAvisoFaixa.textContent = "";
+          elAvisoFaixa.classList.remove("visivel");
+        }
+      }
+
+      function definirTemperatura(valor, forcarTextoEntrada) {
+        const ajustado = limitarFaixa(valor);
+        if (forcarTextoEntrada) {
+          elEntradaTemp.value = ajustado;
+        }
+        if (valor < TEMP_MIN) {
+          mostrarAvisoFaixa(
+            "Temperatura fora da faixa permitida: valor limitado ao mínimo de 40 °C."
+          );
+        } else if (valor > TEMP_MAX) {
+          mostrarAvisoFaixa(
+            "Temperatura fora da faixa permitida: valor limitado ao máximo de 120 °C."
+          );
+        } else {
+          mostrarAvisoFaixa("");
+        }
+        atualizarSimulador(ajustado);
+      }
+
+      /* Sincronização quando o operador arrasta o slider */
+      elSliderTemp.addEventListener("input", function () {
+        const valor = parseFloat(elSliderTemp.value);
+        definirTemperatura(valor, true);
+      });
+
+      /* Sincronização em tempo real durante a digitação no campo numérico */
+      elEntradaTemp.addEventListener("input", function () {
+        const textoBruto = elEntradaTemp.value.trim().replace(",", ".");
+        if (textoBruto === "" || textoBruto === "-") {
+          return;
+        }
+        const valor = parseFloat(textoBruto);
+        if (Number.isNaN(valor)) {
+          return;
+        }
+
+        if (valor > TEMP_MAX) {
+          elEntradaTemp.value = TEMP_MAX;
+          definirTemperatura(TEMP_MAX, false);
+          mostrarAvisoFaixa(
+            "Temperatura digitada acima de 120 °C: valor limitado automaticamente para 120 °C."
+          );
+          return;
+        }
+
+        if (valor < TEMP_MIN) {
+          /* Atualiza o cálculo no limite mínimo sem apagar dígitos enquanto o usuário digita ex.: "75" ou "105" */
+          atualizarSimulador(TEMP_MIN);
+          mostrarAvisoFaixa(
+            "Valor abaixo de 40 °C: o cálculo considera o limite mínimo de 40 °C."
+          );
+          return;
+        }
+
+        mostrarAvisoFaixa("");
+        atualizarSimulador(valor);
+      });
+
+      /* Ao sair do campo ou confirmar, garante que o texto exibido fique dentro de [40, 120] */
+      function normalizarCampoNumerico() {
+        const textoBruto = elEntradaTemp.value.trim().replace(",", ".");
+        const valor = parseFloat(textoBruto);
+        if (Number.isNaN(valor)) {
+          definirTemperatura(ultimaTemperaturaValida, true);
+          return;
+        }
+        definirTemperatura(valor, true);
+      }
+
+      elEntradaTemp.addEventListener("change", normalizarCampoNumerico);
+      elEntradaTemp.addEventListener("blur", normalizarCampoNumerico);
+
+      /* Botões de atalho para cenários rápidos */
+      const botoesAtalho = document.querySelectorAll(".botao-atalho");
+      for (let i = 0; i < botoesAtalho.length; i++) {
+        botoesAtalho[i].addEventListener("click", function () {
+          const temp = parseFloat(this.getAttribute("data-temp"));
+          definirTemperatura(temp, true);
+        });
+      }
+
+      /* =========================================================================
+         7. INICIALIZAÇÃO DA PÁGINA
+         ========================================================================= */
+      construirGraficoBase();
+      preencherTabelaMotores();
+      definirTemperatura(75, true);
+    })();
+  </script>
+</body>
+</html>
